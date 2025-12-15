@@ -1,105 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
-import 'dart:convert';
-import 'dashboard_page.dart';
-import 'register_page.dart';
+import 'package:get/get.dart';
+import '../controllers/auth_controller.dart';
 
-class LoginPage extends StatefulWidget {
-  @override
-  _LoginPageState createState() => _LoginPageState();
-}
+class LoginPage extends GetView<AuthController> {
+  final emailController = TextEditingController();
+  final passwordController = TextEditingController();
 
-class _LoginPageState extends State<LoginPage> {
-  final email = TextEditingController();
-  final password = TextEditingController();
-  bool _isLoading = false;
-  bool _obscurePassword = true;
-
-  Future login() async {
-    // Validasi input
-    if (email.text.isEmpty || password.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text("Email dan password harus diisi"),
-          backgroundColor: Colors.red,
-        ),
-      );
-      return;
-    }
-
-    setState(() => _isLoading = true);
-    
-    // Sementara dicomment untuk bypass login
-    
-    try {
-      final url = Uri.parse("http://pemob-uas-production.up.railway.app/auth/login"); // Untuk Android emulator
-      // Gunakan http://localhost:3000/auth/login untuk iOS simulator
-      // Atau gunakan IP address server Anda untuk device fisik
-      
-      final res = await http.post(
-      url,
-      headers: {"Content-Type": "application/json"},
-      body: jsonEncode({
-        "email": email.text.trim(),
-        "password": password.text,
-      }),
-      ).timeout(
-      Duration(seconds: 10),
-      onTimeout: () {
-        throw Exception("Koneksi timeout. Server tidak merespon.");
-      },
-      );
-
-      final data = jsonDecode(res.body);
-      
-      if (!mounted) return;
-      setState(() => _isLoading = false);
-
-      if (res.statusCode == 200 && data["success"] == true) {
-      // Login berhasil
-      if (!mounted) return;
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-        builder: (c) => DashboardPage(user: data["user"]),
-        ),
-      );
-      } else {
-      // Login gagal
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-        content: Text(data["message"] ?? "Login gagal"),
-        backgroundColor: Colors.red,
-        ),
-      );
-      }
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _isLoading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text("Terjadi kesalahan: ${e.toString()}"),
-        backgroundColor: Colors.red,
-      ),
-      );
-    }
-    
-    // Bypass login - langsung masuk ke dashboard
-    // setState(() => _isLoading = false);
-    // Navigator.pushReplacement(
-    //   context,
-    //   MaterialPageRoute(
-    //   builder: (c) => DashboardPage(
-    //     user: {
-    //     "id": "1",
-    //     "name": "Demo User",
-    //     "email": email.text.isNotEmpty ? email.text : "demo@example.com",
-    //     },
-    //   ),
-    //   ),
-    // );
-  }
+  LoginPage({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -166,7 +73,7 @@ class _LoginPageState extends State<LoginPage> {
 
                   // Email Field
                   TextField(
-                    controller: email,
+                    controller: emailController,
                     keyboardType: TextInputType.emailAddress,
                     style: TextStyle(color: Colors.white),
                     decoration: InputDecoration(
@@ -195,46 +102,49 @@ class _LoginPageState extends State<LoginPage> {
                   const SizedBox(height: 20),
 
                   // Password Field
-                  TextField(
-                    controller: password,
-                    obscureText: _obscurePassword,
-                    style: TextStyle(color: Colors.white),
-                    decoration: InputDecoration(
-                      labelText: "Password",
-                      labelStyle: TextStyle(color: Colors.white70),
-                      hintText: "Masukkan password Anda",
-                      hintStyle: TextStyle(color: Colors.white38),
-                      prefixIcon: Icon(Icons.lock_outline, color: Colors.white),
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          _obscurePassword ? Icons.visibility_off : Icons.visibility,
-                          color: Colors.white,
+                  Obx(() {
+                    var obscurePassword = true.obs;
+                    return TextField(
+                      controller: passwordController,
+                      obscureText: obscurePassword.value,
+                      style: TextStyle(color: Colors.white),
+                      decoration: InputDecoration(
+                        labelText: "Password",
+                        labelStyle: TextStyle(color: Colors.white70),
+                        hintText: "Masukkan password Anda",
+                        hintStyle: TextStyle(color: Colors.white38),
+                        prefixIcon: Icon(Icons.lock_outline, color: Colors.white),
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            obscurePassword.value ? Icons.visibility_off : Icons.visibility,
+                            color: Colors.white,
+                          ),
+                          onPressed: () {
+                            obscurePassword.value = !obscurePassword.value;
+                          },
                         ),
-                        onPressed: () {
-                          setState(() => _obscurePassword = !_obscurePassword);
-                        },
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(15),
+                          borderSide: BorderSide(color: Colors.white70, width: 2),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(15),
+                          borderSide: BorderSide(color: Colors.white, width: 2),
+                        ),
+                        filled: true,
+                        fillColor: Colors.white.withOpacity(0.1),
+                        floatingLabelStyle: TextStyle(
+                          color: Colors.white,
+                          backgroundColor: Colors.transparent,
+                        ),
                       ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(15),
-                        borderSide: BorderSide(color: Colors.white70, width: 2),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(15),
-                        borderSide: BorderSide(color: Colors.white, width: 2),
-                      ),
-                      filled: true,
-                      fillColor: Colors.white.withOpacity(0.1),
-                      floatingLabelStyle: TextStyle(
-                        color: Colors.white,
-                        backgroundColor: Colors.transparent,
-                      ),
-                    ),
-                  ),
+                    );
+                  }),
 
                   const SizedBox(height: 30),
 
                   // Login Button
-                  ElevatedButton(
+                  Obx(() => ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white,
                       foregroundColor: Colors.blue.shade700,
@@ -244,8 +154,15 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                       elevation: 5,
                     ),
-                    onPressed: _isLoading ? null : login,
-                    child: _isLoading
+                    onPressed: controller.isLoading.value 
+                        ? null 
+                        : () {
+                            controller.login(
+                              emailController.text,
+                              passwordController.text,
+                            );
+                          },
+                    child: controller.isLoading.value
                         ? SizedBox(
                             height: 20,
                             width: 20,
@@ -261,7 +178,7 @@ class _LoginPageState extends State<LoginPage> {
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                  ),
+                  )),
 
                   const SizedBox(height: 20),
 
@@ -278,10 +195,7 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                       TextButton(
                         onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (c) => RegisterPage()),
-                          );
+                          Get.toNamed('/register');
                         },
                         child: Text(
                           "Daftar",
